@@ -176,12 +176,8 @@ jobs:
               path for path in addon_output.rglob("libGodotFmod.*")
               if path.is_file()
               and f".{platform}.{target}." in path.name
-              and (platform == "macos" or f".{arch}" in path.name)
-              and (
-                  path.suffix.lower() in {".a", ".lib"}
-                  or platform in {"macos", "ios"}
-                  and any(parent.suffix == ".framework" for parent in path.parents)
-              )
+              and f".{arch}" in path.name
+              and path.suffix.lower() in {".a", ".lib"}
           ]
           if not addon_files:
               raise SystemExit(f"No static FMOD archive was produced for {artifact_id}.")

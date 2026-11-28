@@ -138,7 +138,8 @@ elif env["platform"] == "web":
     env.Append(LINKFLAGS=[env.File(env['fmod_lib_dir'] + 'web/studio/lib/browser/{}/c_cpp/{}'.format(threading, libfmodstudio))])
 
 #Output is placed in the addons directory of the demo project directly
-per_arch_dir = env["platform"] in ["android", "linux", "windows"]
+per_arch_dir = env["platform"] in ["android", "linux", "windows", "macos"]
+
 target = "{}{}/{}/{}.{}.{}".format(
     target_path, env["platform"], env["arch"], target_name, env["platform"], env["target"]
 ) if per_arch_dir else "{}{}/{}.{}.{}".format(
@@ -146,11 +147,10 @@ target = "{}{}/{}/{}.{}.{}".format(
 )
 
 if env["platform"] == "macos":
-    target = "{}.framework/{}.{}.{}".format(
+    target = "{}.{}{}".format(
         target,
-        target_name,
-        env["platform"],
-        env["target"]
+        env["arch"],
+        env["LIBSUFFIX"]
     )
     library = env.StaticLibrary(target=target, source=sources)
 elif env["platform"] == "ios":
