@@ -19,43 +19,87 @@ def get_sufix():
 platform = env["platform"].replace("linuxbsd", "linux")
 arch = env["arch"]
 suffix = get_sufix()
+lib_suffix = env["LIBSUFFIX"]
 
-# 1. Link precompiled library using explicit file paths to prevent lookup failures
+# 1. Link the statically built FMOD GDExtension.
 if platform == "macos":
-    # Nested inside the .framework bundle as described in your folder scheme
-    lib_path = "#modules/eosg/bin/addons/fmod/bin/macos/libGodotFmod{}.framework/libGodotFmod{}.a".format(suffix, suffix)
-    env.Append(LIBS=[env.File(lib_path)])
+    macos_suffix = ".{}.{}".format(platform, env["target"])
+    lib_path = "#modules/fmod/bin/addons/fmod/bin/macos/{}/libGodotFmod{}.framework/libGodotFmod{}{}".format(
+        arch, macos_suffix, macos_suffix, lib_suffix
+    )
+elif platform == "ios":
+    ios_simulator = env.get("ios_simulator", False)
+    if ios_simulator:
+        ios_suffix = ".{}.{}.simulator.{}".format(platform, env["target"], arch)
+        ios_arch_dir = "simulator/" + arch
+    else:
+        ios_suffix = ".{}.{}.{}".format(platform, env["target"], arch)
+        ios_arch_dir = arch
+    lib_path = "#modules/fmod/bin/addons/fmod/bin/ios/{}/libGodotFmod{}{}".format(
+        ios_arch_dir, ios_suffix, lib_suffix
+    )
+elif platform == "web":
+    web_suffix = ".{}.{}.{}".format(platform, env["target"], arch)
+    if not env["threads"]:
+        web_suffix += ".nothreads"
+    lib_path = "#modules/fmod/bin/addons/fmod/bin/web/{}/libGodotFmod{}{}".format(
+        arch, web_suffix, lib_suffix
+    )
 else:
-    lib_path = "#modules/eosg/bin/addons/fmod/bin/{}/libGodotFmod{}.a".format(platform, suffix)
-    env.Append(LIBS=[env.File(lib_path)])
+    addon_suffix = ".{}.{}.{}".format(platform, env["target"], arch)
+    lib_path = "#modules/fmod/bin/addons/fmod/bin/{}/{}/libGodotFmod{}{}".format(
+        platform, arch, addon_suffix, lib_suffix
+    )
+env.Append(LIBS=[env.File(lib_path)])
 
 # 2. Godot-cpp library path
-godot_cpp_path = "#modules/eosg/ext/godot-cpp/bin/libgodot-cpp{}.a".format(suffix)
+godot_cpp_path = "#modules/fmod/ext/godot-cpp/bin/libgodot-cpp{}{}".format(suffix, lib_suffix)
 env.Append(LIBS=[env.File(godot_cpp_path)])
 
-# 3. FMod SDK configuration
+# 3. FMOD SDK configuration
 sdk_path = "#modules/fmod/sdk/{}/{}".format(platform, arch)
-env.Append(CPPPATH=[sdk_path + "/Include"])
+env.Append(CPPPATH=[sdk_path + "/core/inc", sdk_path + "/studio/inc"])
 
-if platform in ["windows", "linux", "macos"]:
-    env.Append(LIBPATH=[sdk_path + "/lib"])
-    if platform == "windows":
-        sdk_library = "EOSSDK-Win64-Shippingarm64" if arch == "arm64" else "EOSSDK-Win64-Shipping"
-        env.Append(LIBS=[sdk_library])
-    elif platform == "linux":
-        env.Append(LIBS=["EOSSDK-LinuxArm64-Shipping" if arch == "arm64" else "EOSSDK-Linux-Shipping"])
-    elif platform == "macos":
-        env.Append(LIBS=["EOSSDK-Mac-Shipping"])
+fmod_suffix = "L" if env["target"] in ["editor", "template_debug"] else ""
+if platform == "windows":
+    windows_arch = "x64" if arch == "x86_64" else "arm64"
+    env.Append(LIBPATH=[
+        sdk_path + "/core/lib/" + windows_arch,
+        sdk_path + "/studio/lib/" + windows_arch,
+    ])
+    env.Append(LIBS=["fmod{}_vc".format(fmod_suffix), "fmodstudio{}_vc".format(fmod_suffix)])
+elif platform == "linux":
+    env.Append(LIBPATH=[
+        sdk_path + "/core/lib/" + arch,
+        sdk_path + "/studio/lib/" + arch,
+    ])
+    env.Append(LIBS=["fmod{}".format(fmod_suffix), "fmodstudio{}".format(fmod_suffix)])
+elif platform == "macos":
+    env.Append(LIBPATH=[sdk_path + "/core/lib", sdk_path + "/studio/lib"])
+    env.Append(LIBS=["fmod{}".format(fmod_suffix), "fmodstudio{}".format(fmod_suffix)])
 elif platform == "ios":
+    ios_sdk_slice = "ios-arm64_x86_64-simulator" if env.get("ios_simulator", False) else "ios-arm64"
     env.Append(LINKFLAGS=[
-        "-F", sdk_path + "/EOSSDK.xcframework/ios-arm64",
-        "-framework", "AuthenticationServices",
-        "-framework", "EOSSDK",
+        "-F", sdk_path + "/core/lib/fmod.xcframework/" + ios_sdk_slice,
+        "-F", sdk_path + "/studio/lib/fmodstudio.xcframework/" + ios_sdk_slice,
+        "-framework", "fmod",
+        "-framework", "fmodstudio",
     ])
 elif platform == "android":
     android_arch = "arm64-v8a" if arch == "arm64" else "x86_64"
-    env.Append(LIBPATH=[sdk_path + "/Android/libs/" + android_arch])
-    env.Append(LIBS=["EOSSDK"])
+    env.Append(LIBPATH=[
+        sdk_path + "/core/lib/" + android_arch,
+        sdk_path + "/studio/lib/" + android_arch,
+    ])
+    env.Append(LIBS=["fmod{}".format(fmod_suffix), "fmodstudio{}".format(fmod_suffix)])
+elif platform == "web":
+    threading = "pthreads" if env["threads"] else "single_threaded"
+    web_library = "fmodstudio{}{}.a".format(
+        "P" if env["threads"] else "", fmod_suffix
+    )
+    env.Append(LIBS=[env.File(
+        sdk_path + "/studio/lib/browser/{}/c_cpp/{}".format(threading, web_library)
+    )])
 
 # 4. Sources collection
 env_gdextension = env_modules.Clone()
