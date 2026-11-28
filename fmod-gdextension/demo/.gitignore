@@ -1,0 +1,25 @@
+# Godot 4
+.godot/
+/android/
+export.cfg
+export_credentials.cfg
+*.translation
+*.tmp
+
+# Godot .NET
+.mono/
+data_*/
+mono_crash.*.json
+
+# Export output of the presets
+/export/
+
+# gdUnit4 test reports
+/reports/
+
+# Android plugin AARs, built by android-plugin/
+*.aar
+
+# Editors and logs
+.vscode/
+logs/
