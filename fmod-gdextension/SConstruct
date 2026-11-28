@@ -166,7 +166,7 @@ else:
         target,
         env["arch"],
         ".nothreads" if env["platform"] == "web" and not env["threads"] else "",
-        env["SHLIBSUFFIX"]
+        env["LIBSUFFIX"]
     )
     library = env.StaticLibrary(target=target, source=sources)
 
@@ -197,8 +197,13 @@ def copy_fmod_libraries(self, arg, env, executor = None):
         fmod_core_lib_dir = env['fmod_lib_dir'] + 'android/core/lib/' + arch_dir
         fmod_studio_lib_dir = env['fmod_lib_dir'] + 'android/studio/lib/' + arch_dir
 
-    source_files = [env.Glob(os.path.join(source_dir, '*.*')) for source_dir in [fmod_core_lib_dir, fmod_studio_lib_dir]]
-    [[shutil.copy(str(file), addon_fmod_libs_output) for file in files] for files in source_files]
+    for source_dir in [fmod_core_lib_dir, fmod_studio_lib_dir]:
+        for source in env.Glob(os.path.join(source_dir, '*')):
+            destination = os.path.join(addon_fmod_libs_output, os.path.basename(str(source)))
+            if os.path.isdir(str(source)):
+                shutil.copytree(str(source), destination, dirs_exist_ok=True)
+            else:
+                shutil.copy2(str(source), destination)
 
 
 # FMOD is linked into the web library itself.
