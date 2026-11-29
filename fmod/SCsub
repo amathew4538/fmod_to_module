@@ -47,8 +47,7 @@ else:
 env.Append(LIBS=[env.File(lib_path)])
 
 # 2. Godot-cpp library path
-# add /fmod/ext back if it doesnt work
-godot_cpp_path = "#modules/godot-cpp/bin/libgodot-cpp{}.a".format(suffix)
+godot_cpp_path = "#modules//fmod/ext/godot-cpp/bin/libgodot-cpp{}.a".format(suffix)
 env.Append(LIBS=[env.File(godot_cpp_path)])
 
 # 3. FMOD SDK configuration
