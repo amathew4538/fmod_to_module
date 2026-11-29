@@ -99,6 +99,14 @@ jobs:
       - name: Install SCons
         run: python -m pip install scons requests
 
+      - name: Check out godot-cpp
+        uses: actions/checkout@v4
+        with:
+          repository: godotengine/godot-cpp
+          ref: ${{ matrix.godot_cpp_ref }}
+          path: fmod-gdextension/godot-cpp
+          submodules: recursive
+
       - name: Download FMod SDK
         working-directory: fmod-gdextension
         shell: bash
@@ -185,7 +193,7 @@ jobs:
               relative = source.relative_to(addon_output)
               if platform == "ios" and ios_simulator:
                   relative = Path(platform, "simulator", arch, *relative.parts[1:])
-              elif platform in {"macos", "ios", "web"}:
+              elif platform in {"ios", "web"}:
                   relative = Path(platform, arch, *relative.parts[1:])
               copy_file(source, payload / "bin/addons/fmod/bin" / relative)
 
