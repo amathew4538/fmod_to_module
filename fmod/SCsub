@@ -19,13 +19,11 @@ def get_sufix():
 platform = env["platform"].replace("linuxbsd", "linux")
 arch = env["arch"]
 suffix = get_sufix()
-lib_suffix = env["LIBSUFFIX"]
 
 # 1. Link the statically built FMOD GDExtension.
 if platform == "macos":
-    macos_suffix = ".{}.{}".format(platform, env["target"])
-    lib_path = "#modules/fmod/bin/addons/fmod/bin/macos/{}/libGodotFmod{}.framework/libGodotFmod{}{}".format(
-        arch, macos_suffix, macos_suffix, lib_suffix
+    lib_path = "#modules/fmod/bin/addons/fmod/bin/macos/{}/libGodotFmod{}.a".format(
+        arch, suffix
     )
 elif platform == "ios":
     ios_simulator = env.get("ios_simulator", False)
@@ -35,25 +33,21 @@ elif platform == "ios":
     else:
         ios_suffix = ".{}.{}.{}".format(platform, env["target"], arch)
         ios_arch_dir = arch
-    lib_path = "#modules/fmod/bin/addons/fmod/bin/ios/{}/libGodotFmod{}{}".format(
-        ios_arch_dir, ios_suffix, lib_suffix
+    lib_path = "#modules/fmod/bin/addons/fmod/bin/ios/{}/libGodotFmod{}.a".format(
+        ios_arch_dir, ios_suffix
     )
 elif platform == "web":
-    web_suffix = ".{}.{}.{}".format(platform, env["target"], arch)
-    if not env["threads"]:
-        web_suffix += ".nothreads"
-    lib_path = "#modules/fmod/bin/addons/fmod/bin/web/{}/libGodotFmod{}{}".format(
-        arch, web_suffix, lib_suffix
+    lib_path = "#modules/fmod/bin/addons/fmod/bin/web/{}/libGodotFmod{}.a".format(
+        arch, suffix
     )
 else:
-    addon_suffix = ".{}.{}.{}".format(platform, env["target"], arch)
-    lib_path = "#modules/fmod/bin/addons/fmod/bin/{}/{}/libGodotFmod{}{}".format(
-        platform, arch, addon_suffix, lib_suffix
+    lib_path = "#modules/fmod/bin/addons/fmod/bin/{}/{}/libGodotFmod{}.a".format(
+        platform, arch, suffix
     )
 env.Append(LIBS=[env.File(lib_path)])
 
 # 2. Godot-cpp library path
-godot_cpp_path = "#modules/fmod/ext/godot-cpp/bin/libgodot-cpp{}{}".format(suffix, lib_suffix)
+godot_cpp_path = "#modules//fmod/ext/godot-cpp/bin/libgodot-cpp{}.a".format(suffix)
 env.Append(LIBS=[env.File(godot_cpp_path)])
 
 # 3. FMOD SDK configuration
